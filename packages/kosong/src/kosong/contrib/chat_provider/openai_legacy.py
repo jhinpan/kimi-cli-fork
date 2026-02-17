@@ -1,4 +1,6 @@
 import copy
+import json
+import logging
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from typing import TYPE_CHECKING, Any, Self, Unpack, cast
@@ -165,6 +167,7 @@ class OpenAILegacy:
         # So we use `system` role here. OpenAIResponses will use `developer` role.
         # See https://cdn.openai.com/spec/model-spec-2024-05-08.html#definitions
         message = message.model_copy(deep=True)
+        _sanitize_tool_call_arguments(message)
         reasoning_content: str = ""
         content: list[ContentPart] = []
         for part in message.content:
@@ -185,6 +188,34 @@ class OpenAILegacy:
             )
             dumped_message[self._reasoning_key] = reasoning_content
         return cast(ChatCompletionMessageParam, dumped_message)
+
+
+_logger = logging.getLogger(__name__)
+
+
+def _sanitize_tool_call_arguments(message: Message) -> None:
+    """Coerce malformed tool-call arguments to ``"{}"`` before sending to the API.
+
+    LLMs may emit truncated or otherwise invalid JSON in tool-call arguments
+    (e.g. unterminated strings).  If such a tool call is stored in the message
+    history, every subsequent turn will replay the bad payload and the provider
+    will keep returning HTTP 400.  Replacing the broken string with ``"{}"``
+    lets the conversation recover.
+    """
+    for tc in message.tool_calls or []:
+        args = tc.function.arguments
+        if args is None:
+            continue
+        try:
+            json.loads(args)
+        except (json.JSONDecodeError, ValueError):
+            _logger.warning(
+                "Sanitized malformed tool-call arguments for %s (id=%s): %s",
+                tc.function.name,
+                tc.id,
+                args[:120],
+            )
+            tc.function.arguments = "{}"
 
 
 class OpenAILegacyStreamedMessage:

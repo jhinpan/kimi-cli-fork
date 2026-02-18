@@ -1,4 +1,6 @@
 import copy
+import json
+import logging
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from typing import TYPE_CHECKING, Any, Self, TypedDict, Unpack, cast, get_args
@@ -72,6 +74,7 @@ def get_openai_models_set() -> set[str]:
 
 
 _openai_models = get_openai_models_set()
+_logger = logging.getLogger(__name__)
 
 
 def is_openai_model(model_name: str) -> bool:
@@ -304,9 +307,19 @@ class OpenAIResponses:
             flush_pending_parts()
 
         for tool_call in message.tool_calls or []:
+            arguments = tool_call.function.arguments or "{}"
+            try:
+                json.loads(arguments)
+            except (json.JSONDecodeError, ValueError):
+                _logger.warning(
+                    "Sanitized malformed tool-call arguments for %s (id=%s)",
+                    tool_call.function.name,
+                    tool_call.id,
+                )
+                arguments = "{}"
             result.append(
                 {
-                    "arguments": tool_call.function.arguments or "{}",
+                    "arguments": arguments,
                     "call_id": tool_call.id,
                     "name": tool_call.function.name,
                     "type": "function_call",

@@ -108,6 +108,9 @@ class KimiToolset:
             try:
                 arguments: JsonType = json.loads(tool_call.function.arguments or "{}")
             except json.JSONDecodeError as e:
+                # Normalize the stored arguments so the malformed JSON is not
+                # replayed in subsequent turns (prevents cascading 400 errors).
+                tool_call.function.arguments = "{}"
                 return ToolResult(tool_call_id=tool_call.id, return_value=ToolParseError(str(e)))
 
             async def _call():

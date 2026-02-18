@@ -388,7 +388,7 @@ class KimiSoul:
         @tenacity.retry(
             retry=retry_if_exception(self._is_retryable_error),
             before_sleep=partial(self._retry_log, "step"),
-            wait=wait_exponential_jitter(initial=0.3, max=5, jitter=0.5),
+            wait=wait_exponential_jitter(initial=0.3, max=30, jitter=1.0),
             stop=stop_after_attempt(self._loop_control.max_retries_per_step),
             reraise=True,
         )
@@ -489,7 +489,7 @@ class KimiSoul:
         @tenacity.retry(
             retry=retry_if_exception(self._is_retryable_error),
             before_sleep=partial(self._retry_log, "compaction"),
-            wait=wait_exponential_jitter(initial=0.3, max=5, jitter=0.5),
+            wait=wait_exponential_jitter(initial=0.3, max=30, jitter=1.0),
             stop=stop_after_attempt(self._loop_control.max_retries_per_step),
             reraise=True,
         )

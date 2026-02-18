@@ -114,9 +114,9 @@ ${KIMI_SKILLS}
 
 ## How to use skills
 
-Identify the skills that are likely to be useful for the tasks you are currently working on, read the `SKILL.md` file for detailed instructions, guidelines, scripts and more.
+Identify the skills that are likely to be useful for the tasks you are currently working on. When you invoke a skill via `/skill:<name>`, the `SKILL.md` file **and** all files in its `references/` subdirectory are loaded automatically.
 
-Only read skill details when needed to conserve the context window.
+Skills provide **recommendations, not commands**. Verify each recommendation against your actual measurements before committing to it. If a skill suggests a configuration change, benchmark before and after -- keep the change only if it helps.
 
 # Ultimate Reminders
 

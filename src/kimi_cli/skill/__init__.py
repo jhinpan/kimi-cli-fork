@@ -140,6 +140,37 @@ async def read_skill_text(skill: Skill) -> str | None:
         return None
 
 
+async def read_skill_with_references(skill: Skill) -> str | None:
+    """Read SKILL.md and all reference files in the references/ subdirectory.
+
+    Returns the skill text followed by each reference document, separated by
+    clear headers.  Falls back to :func:`read_skill_text` when no references
+    directory exists.
+    """
+    skill_text = await read_skill_text(skill)
+    if skill_text is None:
+        return None
+
+    refs_dir = skill.dir / "references"
+    if not await refs_dir.is_dir():
+        return skill_text
+
+    ref_parts: list[str] = [skill_text]
+    async for ref_file in refs_dir.iterdir():
+        if not ref_file.name.endswith(".md"):
+            continue
+        try:
+            ref_content = await ref_file.read_text(encoding="utf-8")
+            ref_parts.append(
+                f"\n\n---\n## Reference: {ref_file.name}\n\n{ref_content.strip()}"
+            )
+        except OSError:
+            logger.debug("Skipping unreadable reference file: {}", ref_file)
+            continue
+
+    return "\n".join(ref_parts)
+
+
 class Skill(BaseModel):
     """Information about a single skill."""
 

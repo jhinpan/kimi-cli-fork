@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from kosong.chat_provider import APIStatusError, ChatProviderError
+from kosong.chat_provider import APIEmptyResponseError, APIStatusError, ChatProviderError
 from loguru import logger
 from rich.console import Group, RenderableType
 from rich.panel import Panel
@@ -251,7 +251,12 @@ class Shell:
             console.print(f"[red]{e}[/red]")
         except ChatProviderError as e:
             logger.exception("LLM provider error:")
-            if isinstance(e, APIStatusError) and e.status_code == 401:
+            if isinstance(e, APIEmptyResponseError):
+                console.print(
+                    "[yellow]Server returned an empty response after retries. "
+                    "This is typically a transient issue — please try again.[/yellow]"
+                )
+            elif isinstance(e, APIStatusError) and e.status_code == 401:
                 console.print("[red]Authorization failed, please check your login status[/red]")
             elif isinstance(e, APIStatusError) and e.status_code == 402:
                 console.print("[red]Membership expired, please renew your plan[/red]")

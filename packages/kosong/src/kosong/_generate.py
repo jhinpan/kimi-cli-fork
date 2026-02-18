@@ -48,10 +48,12 @@ async def generate(
     """
     message = Message(role="assistant", content=[])
     pending_part: StreamedMessagePart | None = None  # message part that is currently incomplete
+    chunks_received = 0
 
     logger.trace("Generating with history: {history}", history=history)
     stream = await chat_provider.generate(system_prompt, tools, history)
     async for part in stream:
+        chunks_received += 1
         logger.trace("Received part: {part}", part=part)
         if on_message_part:
             await callback(on_message_part, part.model_copy(deep=True))
@@ -72,7 +74,18 @@ async def generate(
             await callback(on_tool_call, pending_part)
 
     if not message.content and not message.tool_calls:
-        raise APIEmptyResponseError("The API returned an empty response.")
+        stream_id = getattr(stream, "id", None)
+        logger.warning(
+            "Empty response from provider {provider} (stream_id={stream_id}, "
+            "chunks_received={chunks})",
+            provider=chat_provider.name,
+            stream_id=stream_id,
+            chunks=chunks_received,
+        )
+        raise APIEmptyResponseError(
+            f"The API returned an empty response (stream_id={stream_id}, "
+            f"chunks_received={chunks_received})."
+        )
 
     return GenerateResult(
         id=stream.id,
